@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#101114" />
+    <meta
+      name="description"
+      content="Local Safari camera capability diagnostic for vaemCam. Camera frames stay in this browser."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <title>Camera diagnostics | vaemCam</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/connection.js" defer></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="vaemCam home"
+          ><span class="brand-mark" aria-hidden="true">v</span
+          ><span>vaemCam</span></a
+        >
+        <span class="local-badge"
+          ><span class="status-dot"></span> LOCAL DIAGNOSTIC</span
+        >
+      </header>
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">SAFARI / CAMERA CAPABILITIES</p>
+        <h1 id="page-title">Know what your camera can do.</h1>
+        <p class="lede">
+          Inspect the live camera track, test supported controls, and check
+          browser encoding APIs. Camera frames stay on your phone.
+        </p>
+      </section>
+      <section class="camera-card" aria-label="Camera preview">
+        <div class="preview-wrap">
+          <video
+            id="preview"
+            autoplay
+            muted
+            playsinline
+            aria-label="Live local camera preview"
+          ></video>
+          <div class="preview-empty" id="preview-empty">
+            <span>Camera preview appears here</span
+            ><small>Allow camera access when Safari asks</small>
+          </div>
+          <div class="preview-top">
+            <span class="live-pill" id="live-pill"
+              ><span class="status-dot"></span
+              ><span id="camera-status">CAMERA OFF</span></span
+            ><span class="preview-mode">LOCAL PREVIEW</span>
+          </div>
+          <div class="preview-bottom">
+            <span id="active-camera">No camera selected</span
+            ><span id="actual-format">-- × -- · -- fps</span>
+          </div>
+        </div>
+        <div class="camera-actions">
+          <label class="field camera-select"
+            ><span>Camera</span
+            ><select id="camera-select" aria-label="Camera selection">
+              <option value="">Default camera</option>
+            </select></label
+          >
+          <button class="button primary" id="start-button" type="button">
+            Start camera
+          </button>
+          <button
+            class="button secondary"
+            id="switch-button"
+            type="button"
+            disabled
+          >
+            Switch camera
+          </button>
+          <button class="button stop" id="stop-button" type="button" disabled>
+            Stop
+          </button>
+        </div>
+        <p class="notice" id="notice" role="status" aria-live="polite">
+          Camera access starts only after you tap Start camera.
+        </p>
+      </section>
+      <div class="dashboard">
+        <section class="panel" aria-labelledby="live-heading">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">MEASURED NOW</p>
+              <h2 id="live-heading">Live track</h2>
+            </div>
+            <span class="panel-tag" id="track-state">INACTIVE</span>
+          </div>
+          <div class="metric-grid">
+            <div class="metric">
+              <span>Capture size</span><strong id="metric-size">--</strong>
+            </div>
+            <div class="metric">
+              <span>Track frame rate</span><strong id="metric-fps">--</strong>
+            </div>
+            <div class="metric">
+              <span>Facing mode</span><strong id="metric-facing">--</strong>
+            </div>
+            <div class="metric">
+              <span>Orientation</span
+              ><strong id="metric-orientation">--</strong>
+            </div>
+          </div>
+          <p class="panel-copy" id="preview-rate">
+            Start the camera to measure preview FPS.
+          </p>
+          <details class="raw-details">
+            <summary>Actual track settings</summary>
+            <pre id="settings-json">
+Start the camera to read negotiated settings.</pre>
+          </details>
+        </section>
+        <section class="panel" aria-labelledby="controls-heading">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">APPLY TO LIVE TRACK</p>
+              <h2 id="controls-heading">Camera controls</h2>
+            </div>
+            <span class="panel-tag">CAPABILITY-GATED</span>
+          </div>
+          <p class="panel-copy">
+            Only controls reported by Safari for the active track appear here. A
+            control may still be rejected by the camera.
+          </p>
+          <div id="controls-list" class="controls-list">
+            <p class="empty-state">
+              Start the camera to inspect available controls.
+            </p>
+          </div>
+          <p
+            class="control-result"
+            id="control-result"
+            role="status"
+            aria-live="polite"
+          ></p>
+        </section>
+        <section class="panel" aria-labelledby="browser-heading">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">BROWSER API CHECK</p>
+              <h2 id="browser-heading">Encoding &amp; runtime</h2>
+            </div>
+            <button class="text-button" id="refresh-button" type="button">
+              Refresh check
+            </button>
+          </div>
+          <div id="api-checks" class="api-list"></div>
+          <p class="fine-print">
+            An API or codec being exposed does not prove that encoding is
+            hardware accelerated. Safari does not provide a reliable web API to
+            identify the encoder hardware.
+          </p>
+        </section>
+        <section
+          class="panel settings-panel"
+          aria-labelledby="settings-heading"
+        >
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">CAPTURE REQUEST</p>
+              <h2 id="settings-heading">Requested quality</h2>
+            </div>
+            <span class="panel-tag">IDEAL SETTINGS</span>
+          </div>
+          <p class="panel-copy">
+            These are ideal constraints sent to getUserMedia. The camera may
+            negotiate different values. Check Live track afterward.
+          </p>
+          <div class="quality-grid">
+            <label class="field"
+              ><span>Resolution</span
+              ><select id="resolution-select">
+                <option value="1280x720">720p</option>
+                <option value="1920x1080" selected>1080p</option>
+                <option value="2560x1440">1440p</option>
+                <option value="3840x2160">4K</option>
+              </select></label
+            >
+            <label class="field"
+              ><span>Frame rate</span
+              ><select id="fps-select">
+                <option value="30">30 fps</option>
+                <option value="60" selected>60 fps</option>
+              </select></label
+            >
+          </div>
+          <label class="toggle-row"
+            ><span
+              ><strong>Keep screen awake</strong
+              ><small
+                >Request a Screen Wake Lock while the camera runs, if
+                supported.</small
+              ></span
+            ><input id="wake-lock-toggle" type="checkbox" disabled /><span
+              class="toggle"
+              aria-hidden="true"
+            ></span
+          ></label>
+        </section>
+        <section
+          id="connection"
+          class="panel connection-panel"
+          aria-label="Connection status"
+        ></section>
+      </div>
+      <footer>
+        <span
+          >vaemCam · This diagnostic keeps camera frames on this device.</span
+        ><a href="#page-title">Back to top</a>
+      </footer>
+    </main>
+  </body>
+</html>

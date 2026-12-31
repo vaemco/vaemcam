@@ -1,0 +1,21 @@
+vaemCam Pre-Alpha Notice
+=========================
+
+This is a pre-alpha release of vaemCam for Windows 11 x64.
+The executable and virtual camera DLL are currently unsigned.
+
+Prerequisites (not bundled):
+1. Windows 11 x64 (build 22000 or later).
+2. Apple Mobile Device Service (install Apple Devices or iTunes for Windows).
+3. The LensLink iOS camera app (https://lenslink.cam/) running protocol v1.
+4. FFmpeg (ffmpeg.exe on PATH, or placed in the vaemCam install folder).
+   Example: winget install Gyan.FFmpeg.Essentials
+
+What this installer changes:
+- Installs vaemcam.exe, vaemcam-camera.exe, and vaemcam-source.dll to Program Files\vaemCam.
+- Stops Windows Camera Frame Server briefly if running so the virtual camera DLL can be installed or upgraded cleanly.
+- Registers the Media Foundation COM class under HKLM\SOFTWARE\Classes\CLSID\{92f4d485-1942-4f24-b1f3-627c6e69c421}.
+- Registers the per-user virtual camera via vaemcam-camera.exe install.
+
+Source code, licenses, and third-party notices:
+https://github.com/vaemco/vaemcam

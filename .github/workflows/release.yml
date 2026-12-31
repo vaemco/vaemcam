@@ -1,0 +1,124 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (for example v0.2.0-pre-alpha.1)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows-x64:
+    name: Build and Publish Pre-Alpha Release (Windows x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release version and channel
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $tag = if ($env:EVENT_NAME -eq 'workflow_dispatch') { $env:INPUT_TAG } else { $env:REF_NAME }
+          if (-not $tag -or $tag -notmatch '^v\d+\.\d+\.\d+(-[A-Za-z0-9.\-]+)?$') {
+            throw "Invalid release tag format: $tag"
+          }
+          $version = $tag -replace '^v', ''
+          $isPrerelease = if ($tag -match '-') { 'true' } else { 'false' }
+          $title = if ($isPrerelease -eq 'true') { "vaemCam $tag (Pre-Alpha)" } else { "vaemCam $tag" }
+          "RELEASE_TAG=$tag" | Add-Content -Path $env:GITHUB_ENV
+          "VERSION=$version" | Add-Content -Path $env:GITHUB_ENV
+          "IS_PRERELEASE=$isPrerelease" | Add-Content -Path $env:GITHUB_ENV
+          "RELEASE_TITLE=$title" | Add-Content -Path $env:GITHUB_ENV
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Configure MSVC x64 developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Verify clang-cl and Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Get-Command clang-cl.exe -ErrorAction SilentlyContinue)) {
+            $llvm = Join-Path $env:ProgramFiles 'LLVM\bin'
+            if (Test-Path -LiteralPath (Join-Path $llvm 'clang-cl.exe')) {
+              Add-Content -Path $env:GITHUB_PATH -Value $llvm
+            } else {
+              choco install llvm -y --no-progress
+              Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $env:ProgramFiles 'LLVM\bin')
+            }
+          }
+          $iscc = Get-Command iscc.exe -ErrorAction SilentlyContinue
+          if (-not $iscc -and -not (Test-Path -LiteralPath (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'))) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Build, lint, test, and run virtual camera self-test
+        shell: pwsh
+        run: pwsh -NoProfile -File .\scripts\build.ps1
+
+      - name: Package installer, portable ZIP, and checksums
+        shell: pwsh
+        run: pwsh -NoProfile -File .\scripts\package-release.ps1 -Version "$env:VERSION" -SkipBuild -RequireInstaller
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: ${{ env.RELEASE_TITLE }}
+          prerelease: ${{ env.IS_PRERELEASE == 'true' }}
+          files: |
+            dist/vaemCam-*-windows-x64-setup.exe
+            dist/vaemCam-*-windows-x64-portable.zip
+            dist/SHA256SUMS.txt
+          body: |
+            ## Pre-Alpha Notice
+
+            This is an early pre-alpha build for Windows 11 x64. Binaries are currently **unsigned**.
+            Windows SmartScreen may prompt before running the installer or executables.
+
+            ## Requirements
+
+            - Windows 11 x64 (build 22000 or later)
+            - Apple Mobile Device Service (installed via Apple Devices or iTunes for Windows)
+            - [LensLink iOS app](https://lenslink.cam/) implementing [protocol v1](https://github.com/MyNamesEMurray/LensLink/blob/main/docs/PROTOCOL.md)
+            - FFmpeg (`ffmpeg.exe` on `PATH` or placed next to `vaemcam.exe`, for example `winget install Gyan.FFmpeg.Essentials`)
+
+            ## Downloads
+
+            - `vaemCam-${{ env.VERSION }}-windows-x64-setup.exe`: Windows installer (installs under `Program Files\vaemCam`, registers the COM virtual camera source, and creates Start Menu shortcuts).
+            - `vaemCam-${{ env.VERSION }}-windows-x64-portable.zip`: Portable archive (run `.\register.ps1 install` in elevated PowerShell, then `.\vaemcam-camera.exe install` in normal PowerShell).
+            - `SHA256SUMS.txt`: SHA-256 checksums for verifying downloads:
+              ```powershell
+              certutil -hashfile .\vaemCam-${{ env.VERSION }}-windows-x64-setup.exe SHA256
+              ```
+
+            ## Credits and Licenses
+
+            vaemCam is released under the MIT License. See `LICENSE` and `THIRD_PARTY_NOTICES.md` for full dependency notices and upstream attributions:
+
+            - [LensLink](https://github.com/MyNamesEMurray/LensLink) (protocol v1 spec; upstream iOS app is GPL-3.0, no upstream code included)
+            - [Microsoft Windows-Camera](https://github.com/microsoft/Windows-Camera) (MIT, Media Foundation reference)
+            - [Microsoft windows-rs](https://github.com/microsoft/windows-rs) (MIT / Apache-2.0)
+            - [Zed GPUI](https://github.com/zed-industries/zed) (Apache-2.0)
+            - [FFmpeg](https://github.com/FFmpeg/FFmpeg) (external runtime dependency, not bundled)
+            - [libimobiledevice/usbmuxd](https://github.com/libimobiledevice/usbmuxd) (USBMux protocol documentation)

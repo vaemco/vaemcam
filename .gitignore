@@ -1,0 +1,46 @@
+# Build and release artifacts
+/target/
+/dist/
+/installer/Output/
+*.exe
+*.dll
+*.lib
+*.pdb
+*.res
+*.obj
+*.exp
+*.ilk
+*.msi
+*.zip
+
+# Secrets, certificates, and local user configuration
+*.key
+*.pem
+*.pfx
+*.p12
+*.crt
+*.cer
+.env
+.env.*
+settings.json
+settings.json.tmp
+
+# Media captures and logs
+*.hevc
+*.h264
+*.nv12
+*.yuv
+*.mp4
+*.mkv
+*.raw
+*.log
+
+# Local tooling, editors, and OS files
+/.local/
+/node_modules/
+/.playwright-mcp/
+/.vscode/
+/.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
