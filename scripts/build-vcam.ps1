@@ -8,12 +8,14 @@ $out = Join-Path $root 'target\release'
 $build = Join-Path $root 'target\vcam'
 New-Item -ItemType Directory -Force -Path $build,$out | Out-Null
 
-function Find-ClangCl {
-    $cmd = Get-Command clang-cl.exe -ErrorAction SilentlyContinue
-    if ($cmd) { return $cmd.Source }
+function Find-Compiler {
+    $cl = Get-Command cl.exe -ErrorAction SilentlyContinue
+    if ($cl) { return $cl.Source }
+    $clangCl = Get-Command clang-cl.exe -ErrorAction SilentlyContinue
+    if ($clangCl) { return $clangCl.Source }
     $fallback = Join-Path $env:ProgramFiles 'LLVM\bin\clang-cl.exe'
     if (Test-Path -LiteralPath $fallback) { return $fallback }
-    throw 'clang-cl.exe not found. Install LLVM and ensure clang-cl.exe is on PATH.'
+    throw 'No C++ compiler found. Run from a Visual Studio Developer Prompt (cl.exe) or install LLVM (clang-cl.exe).'
 }
 
 function Find-ResourceCompiler {
@@ -37,11 +39,12 @@ function Find-ResourceCompiler {
     throw 'No Windows resource compiler (rc.exe or llvm-rc.exe) found.'
 }
 
-$clangCl = Find-ClangCl
+$compiler = Find-Compiler
+Write-Output "Using C++ compiler: $compiler"
 $resCompiler = Find-ResourceCompiler
 
 function Build-CameraBinary([string]$Source, [string]$File, [string[]]$Flags, [string[]]$ExtraInputs = @()) {
-    & $clangCl /nologo /std:c++17 /EHsc /O2 /MT /W4 /guard:cf /DUNICODE /D_UNICODE @Flags "$src\$Source" @ExtraInputs "/Fe:$File" /link /guard:cf mfplat.lib mf.lib mfuuid.lib ole32.lib mfsensorgroup.lib mfreadwrite.lib strmiids.lib runtimeobject.lib
+    & $compiler /nologo /std:c++17 /EHsc /O2 /MT /W4 /guard:cf /DUNICODE /D_UNICODE @Flags "$src\$Source" @ExtraInputs "/Fe:$File" /link /guard:cf mfplat.lib mf.lib mfuuid.lib ole32.lib mfsensorgroup.lib mfreadwrite.lib strmiids.lib runtimeobject.lib
     if ($LASTEXITCODE) { throw "Compilation failed for $Source" }
 }
 

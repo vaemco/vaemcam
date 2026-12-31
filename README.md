@@ -47,8 +47,7 @@ Requirements:
 - Windows 11 x64
 - PowerShell 7.2+ (or Windows PowerShell 5.1 for basic builds)
 - Stable Rust (`x86_64-pc-windows-msvc`) with `rustfmt` and `clippy`
-- Visual Studio 2022 C++ Build Tools and Windows 11 SDK (`10.0.22000.0` or newer, providing `mfvirtualcamera.h`)
-- LLVM (`clang-cl.exe` on `PATH` or in `%ProgramFiles%\LLVM\bin`)
+- Visual Studio 2022 C++ Build Tools (`cl.exe`) or LLVM (`clang-cl.exe`), and Windows 11 SDK (`10.0.22000.0` or newer, providing `mfvirtualcamera.h`)
 - Optional: [Inno Setup 6](https://jrsoftware.org/isinfo.php) to compile the Windows setup installer locally
 
 ```powershell

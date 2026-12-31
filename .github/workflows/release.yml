@@ -55,18 +55,9 @@ jobs:
         with:
           arch: x64
 
-      - name: Verify clang-cl and Inno Setup
+      - name: Verify Inno Setup
         shell: pwsh
         run: |
-          if (-not (Get-Command clang-cl.exe -ErrorAction SilentlyContinue)) {
-            $llvm = Join-Path $env:ProgramFiles 'LLVM\bin'
-            if (Test-Path -LiteralPath (Join-Path $llvm 'clang-cl.exe')) {
-              Add-Content -Path $env:GITHUB_PATH -Value $llvm
-            } else {
-              choco install llvm -y --no-progress
-              Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $env:ProgramFiles 'LLVM\bin')
-            }
-          }
           $iscc = Get-Command iscc.exe -ErrorAction SilentlyContinue
           if (-not $iscc -and -not (Test-Path -LiteralPath (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'))) {
             choco install innosetup -y --no-progress
