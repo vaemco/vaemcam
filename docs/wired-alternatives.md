@@ -8,7 +8,7 @@ An Ethernet path can carry the phone and Windows computer onto the same local ne
 
 The reliable arrangement is to connect Ethernet to a router or switch that provides DHCP, and connect the Windows computer to that same LAN. That is a wired LAN path, though the router may also provide Wi-Fi; the iPhone can keep Wi-Fi off if Ethernet is active. A direct Ethernet cable from phone to PC may work with compatible adapters, but requires both ends to establish IP addresses, often via Windows Internet Connection Sharing or manual addressing. It is not a plug-and-play assumption.
 
-Ethernet provides network transport only. It does not expose Safari's camera as a Windows webcam by itself. Open the Windows HTTPS URL in Safari over the wired LAN and test the connection panel. The current diagnostic keeps frames on the phone. A future sender would initiate media from Safari to Windows.
+Ethernet provides network transport only. It does not expose Safari's camera as a Windows webcam by itself.
 
 ## Lightning HDMI and capture card
 

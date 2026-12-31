@@ -1,4 +1,4 @@
-use crate::decoder::{Decoder, DecoderSpec};
+use crate::decoder::{Backend, Decoder, DecoderSpec};
 use crate::transform::{DenoiseState, GradeState, PreviewHub, TransformState};
 use crate::video_pipe::{ClientTargetState, VideoFormat, VideoPipe};
 use crate::wire::{self, Packet};
@@ -143,7 +143,7 @@ struct Stream {
     pipe: Option<VideoPipe>,
     shared_target: Arc<ClientTargetState>,
     idle_since: Option<Instant>,
-    software: bool,
+    backend: Backend,
     frames: u64,
 }
 
@@ -159,7 +159,7 @@ impl Stream {
             pipe,
             shared_target,
             idle_since: None,
-            software: false,
+            backend: Backend::Cuda,
             frames: 0,
         }
     }
@@ -178,7 +178,7 @@ impl Stream {
         self.src_fps = 30;
         self.format.clear();
         self.idle_since = None;
-        self.software = false;
+        self.backend = Backend::Cuda;
         self.frames = 0;
     }
 
@@ -278,7 +278,7 @@ impl Stream {
                 self.src_fps = fps;
                 self.format = format!("{w}x{h} {fps} fps {codec}");
                 self.idle_since = None;
-                self.software = false;
+                self.backend = Backend::Cuda;
                 self.frames = 0;
                 *was_streaming = true;
                 let mut status = shared.lock().expect("status");
@@ -309,7 +309,7 @@ impl Stream {
                 let want_output = self.desired_output();
 
                 if let Some(decoder) = self.decoder.as_ref() {
-                    let transform_changed = if decoder.hardware {
+                    let transform_changed = if decoder.backend == Backend::Cuda {
                         decoder.transform != want_transform
                     } else {
                         decoder.transform.is_quarter_turn() != want_transform.is_quarter_turn()
@@ -338,7 +338,7 @@ impl Stream {
                     };
                     let spec = DecoderSpec {
                         codec: self.codec.clone(),
-                        hardware: !self.software,
+                        backend: self.backend,
                         src_w: self.src_w,
                         src_h: self.src_h,
                         src_fps: self.src_fps,
@@ -367,15 +367,11 @@ impl Stream {
                     let crashed = decoder.stopped();
                     let failed = crashed && decoder.counts.decoded.load(Ordering::Relaxed) == 0;
                     self.reclaim_pipe();
-                    if failed && self.software {
-                        return Err(io::Error::other(
+                    // Queue pressure alone must not demote a working backend.
+                    if failed {
+                        self.backend = self.backend.fallback().ok_or_else(|| io::Error::other(
                             "FFmpeg could not decode video. Check the codec and FFmpeg installation.",
-                        ));
-                    }
-                    // Fall back to software only if the hardware decoder process actually died,
-                    // never because of transient input backpressure during CUDA startup.
-                    if crashed {
-                        self.software |= failed;
+                        ))?;
                     }
                     shared.lock().expect("status").message =
                         "Decoder restarting at next keyframe".into();
@@ -399,7 +395,7 @@ impl Stream {
         if let Some(decoder) = &self.decoder {
             let count = decoder.counts.decoded.load(Ordering::Relaxed);
             let sent = decoder.counts.published.load(Ordering::Relaxed);
-            let mode = if decoder.hardware { "NVDEC" } else { "CPU" };
+            let mode = decoder.backend.label();
             let scale = if decoder.one_to_one { "1:1" } else { "Lanczos" };
             let out_w = decoder.out_format.width;
             let out_h = decoder.out_format.height;

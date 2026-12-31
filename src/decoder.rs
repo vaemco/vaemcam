@@ -17,9 +17,34 @@ pub struct Counters {
     pub published: AtomicU64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Backend {
+    Cuda,
+    D3d11va,
+    Software,
+}
+
+impl Backend {
+    pub fn fallback(self) -> Option<Self> {
+        match self {
+            Self::Cuda => Some(Self::D3d11va),
+            Self::D3d11va => Some(Self::Software),
+            Self::Software => None,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Cuda => "NVDEC",
+            Self::D3d11va => "D3D11VA",
+            Self::Software => "CPU",
+        }
+    }
+}
+
 pub struct DecoderSpec {
     pub codec: String,
-    pub hardware: bool,
+    pub backend: Backend,
     pub src_w: u32,
     pub src_h: u32,
     pub src_fps: u32,
@@ -68,7 +93,7 @@ impl DecoderSpec {
         let out_w = self.out_format.width;
         let out_h = self.out_format.height;
 
-        if self.hardware {
+        if self.backend == Backend::Cuda {
             if let Some(dir) = self.transform.cuda_transpose_dir() {
                 filters.push(format!("transpose_cuda=dir={dir}"));
             }
@@ -90,6 +115,11 @@ impl DecoderSpec {
                 filters.push(hqdn3d.into());
             }
         } else {
+            // D3D11VA only decodes. Run the existing CPU transforms on NV12.
+            if self.backend == Backend::D3d11va {
+                filters.push("hwdownload".into());
+                filters.push("format=nv12".into());
+            }
             if self.transform.is_quarter_turn() {
                 filters.push("transpose=1".into());
             }
@@ -121,14 +151,14 @@ pub struct Decoder {
     workers: Vec<JoinHandle<()>>,
     pipe_return: Option<Receiver<VideoPipe>>,
     pub counts: Arc<Counters>,
-    pub hardware: bool,
+    pub backend: Backend,
     pub out_format: VideoFormat,
     pub transform: VideoTransform,
     pub denoise: DenoiseLevel,
     pub one_to_one: bool,
 }
 
-fn executable() -> io::Result<PathBuf> {
+pub(crate) fn executable() -> io::Result<PathBuf> {
     // Do not search the current working directory for a decoder.
     let beside = std::env::current_exe()?.with_file_name("ffmpeg.exe");
     std::iter::once(beside)
@@ -167,7 +197,11 @@ impl Decoder {
         };
 
         let mut command = Command::new(ffmpeg);
-        let decode_threads = if spec.hardware { "2" } else { "0" };
+        let decode_threads = if spec.backend == Backend::Software {
+            "0"
+        } else {
+            "2"
+        };
         command
             .creation_flags(0x08000000)
             .stdin(Stdio::piped())
@@ -189,7 +223,7 @@ impl Decoder {
                 "-flags",
                 "low_delay",
             ]);
-        if spec.hardware {
+        if spec.backend == Backend::Cuda {
             command.args([
                 "-hwaccel",
                 "cuda",
@@ -201,6 +235,9 @@ impl Decoder {
                 &format!("{}_cuvid", spec.codec),
             ]);
         } else {
+            if spec.backend == Backend::D3d11va {
+                command.args(["-hwaccel", "d3d11va", "-hwaccel_output_format", "d3d11"]);
+            }
             command.args(["-f", &spec.codec]);
         }
         command.args(["-i", "pipe:0", "-an", "-sn", "-dn"]);
@@ -230,7 +267,7 @@ impl Decoder {
         let (pipe_tx, pipe_rx) = mpsc::sync_channel::<VideoPipe>(1);
         let counts = Arc::new(Counters::default());
         let counter = counts.clone();
-        let hardware = spec.hardware;
+        let backend = spec.backend;
         let out_format = spec.out_format;
         let stride = spec.pre_decimate_stride();
         let src_fps = (spec.src_fps / stride).max(1);
@@ -278,7 +315,7 @@ impl Decoder {
                 }
 
                 let do_grade = !grade.is_neutral();
-                if hardware {
+                if backend == Backend::Cuda {
                     // On CUDA decode, orientation transforms already ran on the GPU.
                     // Grade directly in-place to avoid copying the entire NV12 frame.
                     if do_grade {
@@ -346,7 +383,7 @@ impl Decoder {
             workers: vec![reader, writer],
             pipe_return: Some(pipe_rx),
             counts,
-            hardware,
+            backend,
             out_format,
             transform: spec.transform,
             denoise: spec.denoise,
@@ -391,7 +428,7 @@ mod tests {
     use crate::transform::Rotation;
 
     fn spec(
-        hw: bool,
+        backend: Backend,
         src: (u32, u32),
         out: (u32, u32),
         rot: Rotation,
@@ -399,7 +436,7 @@ mod tests {
     ) -> DecoderSpec {
         DecoderSpec {
             codec: "hevc".into(),
-            hardware: hw,
+            backend,
             src_w: src.0,
             src_h: src.1,
             src_fps: 60,
@@ -419,9 +456,40 @@ mod tests {
     }
 
     #[test]
+    fn decoder_fallback_is_bounded() {
+        assert_eq!(Backend::Cuda.fallback(), Some(Backend::D3d11va));
+        assert_eq!(Backend::D3d11va.fallback(), Some(Backend::Software));
+        assert_eq!(Backend::Software.fallback(), None);
+    }
+
+    #[test]
+    fn d3d11_downloads_before_cpu_transforms() {
+        let mut s = spec(
+            Backend::D3d11va,
+            (1920, 1080),
+            (1920, 1080),
+            Rotation::Deg0,
+            DenoiseLevel::Off,
+        );
+        assert_eq!(
+            s.build_filter_chain().as_deref(),
+            Some("hwdownload,format=nv12")
+        );
+        s.transform.rotation = Rotation::Deg270;
+        s.denoise = DenoiseLevel::Low;
+        s.out_format.fps_num = 30;
+        let chain = s.build_filter_chain().unwrap();
+        assert!(
+            chain.starts_with("select='not(mod(n,2))',hwdownload,format=nv12,transpose=1,scale=")
+        );
+        assert!(chain.contains("pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,hqdn3d="));
+        assert!(!chain.contains("cuda"));
+    }
+
+    #[test]
     fn cuda_passthrough_skips_scale_and_pad() {
         let s = spec(
-            true,
+            Backend::Cuda,
             (1920, 1080),
             (1920, 1080),
             Rotation::Deg180,
@@ -434,7 +502,7 @@ mod tests {
         );
 
         let id = spec(
-            true,
+            Backend::Cuda,
             (3840, 2160),
             (3840, 2160),
             Rotation::Deg0,
@@ -449,7 +517,7 @@ mod tests {
     #[test]
     fn cuda_scaling_uses_lanczos_and_pads_only_when_needed() {
         let same_ar = spec(
-            true,
+            Backend::Cuda,
             (3840, 2160),
             (1920, 1080),
             Rotation::Deg180,
@@ -462,7 +530,7 @@ mod tests {
         assert!(!f.contains("pad_cuda"));
 
         let portrait = spec(
-            true,
+            Backend::Cuda,
             (1920, 1080),
             (1920, 1080),
             Rotation::Deg90,
@@ -480,7 +548,7 @@ mod tests {
     #[test]
     fn software_fallback_uses_lanczos_without_fast_bilinear() {
         let same = spec(
-            false,
+            Backend::Software,
             (1920, 1080),
             (1920, 1080),
             Rotation::Deg180,
@@ -489,7 +557,7 @@ mod tests {
         assert_eq!(same.build_filter_chain(), None);
 
         let scaled = spec(
-            false,
+            Backend::Software,
             (3840, 2160),
             (1280, 720),
             Rotation::Deg0,
@@ -505,7 +573,7 @@ mod tests {
     #[test]
     fn pre_decimate_runs_before_cuda_transpose_and_download() {
         let mut s = spec(
-            true,
+            Backend::Cuda,
             (1920, 1080),
             (1920, 1080),
             Rotation::Deg180,

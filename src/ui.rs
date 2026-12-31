@@ -266,6 +266,33 @@ impl AppControl {
     }
 }
 
+fn show_setup(status: &Status) -> bool {
+    !status.connected && !status.connecting && !status.reconnecting
+}
+
+struct SetupCheck {
+    ffmpeg: bool,
+    devices: Option<usize>,
+}
+
+impl SetupCheck {
+    fn start() -> std::thread::JoinHandle<Self> {
+        std::thread::spawn(|| Self {
+            ffmpeg: crate::decoder::executable().is_ok(),
+            devices: crate::mux::count().ok(),
+        })
+    }
+
+    fn usb_hint(&self) -> &'static str {
+        match self.devices {
+            None => "Install Apple Devices or restart Apple Mobile Device Service.",
+            Some(0) => "Connect an unlocked iPhone by USB and trust this PC.",
+            Some(1) => "Open LensLink on your iPhone, then select Connect.",
+            Some(_) => "Leave only one iPhone connected by USB.",
+        }
+    }
+}
+
 struct StudioView {
     control: Rc<RefCell<AppControl>>,
     commands: SyncSender<String>,
@@ -277,6 +304,8 @@ struct StudioView {
     auto_reconnect: Arc<AtomicBool>,
     low_power: Arc<AtomicBool>,
     snapshot: Status,
+    setup_task: Option<std::thread::JoinHandle<SetupCheck>>,
+    setup: Option<SetupCheck>,
     logo: Arc<Image>,
     preview_image: Option<Arc<RenderImage>>,
     preview_seq: u64,
@@ -624,6 +653,8 @@ impl StudioView {
             auto_reconnect,
             low_power,
             snapshot,
+            setup_task: Some(SetupCheck::start()),
+            setup: None,
             logo,
             preview_image: None,
             preview_seq: 0,
@@ -668,12 +699,26 @@ impl StudioView {
     fn poll(&mut self, cx: &mut Context<Self>) {
         let mut changed = false;
 
+        if self
+            .setup_task
+            .as_ref()
+            .is_some_and(|task| task.is_finished())
+            && let Some(task) = self.setup_task.take()
+        {
+            self.setup = task.join().ok();
+            changed = true;
+        }
+
         if let Ok(guard) = self.status.lock()
             && *guard != self.snapshot
         {
+            let refresh_setup = show_setup(&guard) && !show_setup(&self.snapshot);
             self.snapshot = guard.clone();
             changed = true;
             drop(guard);
+            if refresh_setup && self.setup_task.is_none() {
+                self.setup_task = Some(SetupCheck::start());
+            }
             let mut ctrl = self.control.borrow_mut();
             let key = status_tray_key(&self.snapshot);
             ctrl.last_tray_status_key = key;
@@ -1229,7 +1274,56 @@ impl StudioView {
             )
     }
 
+    fn render_setup(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let el = card_surface().py(px(20.)).px(px(14.));
+        let mut panel = div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(px(10.))
+            .text_xs()
+            .text_color(rgb(TEXT_SECONDARY));
+        if self.setup_task.is_some() {
+            return el.child(panel.child("Checking FFmpeg and Apple USB service..."));
+        }
+        if let Some(check) = &self.setup {
+            let ready = check.ffmpeg && check.devices == Some(1);
+            panel = panel
+                .child(
+                    div()
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(rgb(if ready { DOT_LIVE } else { TEXT_PRIMARY }))
+                        .child(if ready {
+                            "Ready to connect"
+                        } else {
+                            "Camera setup"
+                        }),
+                )
+                .child(if check.ffmpeg {
+                    "FFmpeg found"
+                } else {
+                    "Place a trusted ffmpeg.exe beside vaemcam.exe, then check again."
+                })
+                .child(check.usb_hint());
+        } else {
+            panel = panel.child("Setup check unavailable.");
+        }
+        el.child(panel.child(
+            pill_button("check-setup", "Check again", false, true).on_click(cx.listener(
+                |view, _, _, cx| {
+                    if view.setup_task.is_none() {
+                        view.setup_task = Some(SetupCheck::start());
+                        cx.notify();
+                    }
+                },
+            )),
+        ))
+    }
+
     fn render_preview_card(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        if show_setup(&self.snapshot) {
+            return self.render_setup(cx).into_any_element();
+        }
         if !self.preview.is_enabled() {
             return card_surface()
                 .py(px(12.))
@@ -1279,11 +1373,7 @@ impl StudioView {
         let (viewer_label, viewer_warn) = viewer_output_badge(transform);
         let output_badge = self.snapshot.output.clone();
         let placeholder = if !self.snapshot.connected {
-            if self.snapshot.connecting || self.snapshot.reconnecting {
-                "Preview loading"
-            } else {
-                "No signal"
-            }
+            "Preview loading"
         } else if self.snapshot.standby {
             "Standby"
         } else {
@@ -2967,6 +3057,25 @@ pub fn run(runtime: AppRuntime) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn setup_distinguishes_service_failure_from_device_count() {
+        for (devices, hint) in [
+            (None, "Apple Devices"),
+            (Some(0), "trust"),
+            (Some(1), "LensLink"),
+            (Some(2), "only one"),
+        ] {
+            assert!(
+                SetupCheck {
+                    ffmpeg: true,
+                    devices
+                }
+                .usb_hint()
+                .contains(hint)
+            );
+        }
+    }
 
     #[test]
     fn manual_exposure_clamps_bounds_and_toggles() {

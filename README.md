@@ -4,12 +4,16 @@
 
 A lightweight Windows 11 x64 receiver for the [LensLink iOS camera app](https://lenslink.cam/). Select **vaemCam (Windows Virtual Camera)** in OBS, Discord, Microsoft Teams, Zoom, browsers, and other webcam apps. No OBS plugin, desktop browser bridge, SIM card, Personal Hotspot, or cloud relay is required: `vaemCam` connects over Apple's local USB service (`127.0.0.1:27015`).
 
+![vaemCam Studio Dashboard with color bars, lens controls, orientation and grading presets](docs/studio.png)
+
+*Studio Dashboard with a synthetic test pattern and sample camera settings.*
+
 ## Features
 
 - **Single-page Studio Dashboard** built with Rust [GPUI 0.3.0](https://gpui.rs/) (`1140x720` default window, dark studio theme, flat geometric `vaemCam` icon).
 - **True WYSIWYG viewer-output preview** converting BT.709 limited-range NV12 directly to BGRA up to `960px` on the longest edge using the exact frame buffer sent to Windows Camera Frame Server, with a live indicator showing whether remote viewers receive un-mirrored or mirrored/flipped video.
 - **Multi-format BT.709 limited-range NV12 virtual camera** (`native/vcam`, protocol v2) advertising `1920x1080@60` (default), `1920x1080@30`, `3840x2160@60`, and `3840x2160@30`.
-- **Hardware-accelerated decode** via FFmpeg NVIDIA CUVID (`hevc_cuvid` / `h264_cuvid`) with `transpose_cuda`, `scale_cuda` (Lanczos), conditional `pad_cuda`, and automatic software fallback on decoder failure.
+- **Hardware-accelerated decode** via FFmpeg NVIDIA CUVID (`hevc_cuvid` / `h264_cuvid`) with `transpose_cuda`, `scale_cuda` (Lanczos), conditional `pad_cuda`, and automatic fallback to Direct3D 11 video decoding (D3D11VA) on compatible Windows GPUs. D3D11VA uses CPU filters for rotation, resizing and padding. If neither hardware path produces a frame before exiting, vaemCam retries in software at the next keyframe.
 - **Demand-driven pipeline**: stops FFmpeg after 1.5 s idle when neither a webcam client nor the in-app preview is active.
 - **Camera controls, orientation, grading, and presets**: live lens, zoom, torch, exposure, focus, and white balance controls; rotation (`0°`, `90°`, `180°`, `270°`), mirror, flip, and orientation lock; optional chroma-focused `hqdn3d` denoise; real-time BT.709 limited-range NV12 LUT grading (brightness, contrast, saturation, warmth, gamma) with persistent look presets (`Natural`, `Discord`, `Bright Studio`) and `Save to <Preset>`.
 - **Power & tray integration**: Low Power Mode (`720p30` balanced with previous format save/restore), auto-reconnect with backoff, tray-first startup (`--show` opens the window immediately), close-to-tray or quit behavior, optional per-user **Start with Windows**, and persistent settings in `%APPDATA%\vaemCam\settings.json`.
@@ -31,6 +35,8 @@ Verify downloaded release artifacts against `SHA256SUMS.txt` on the release page
 2. **Apple Mobile Device Service**, installed via Apple Devices or iTunes for Windows. Connect one trusted, unlocked iPhone by USB at a time.
 3. **LensLink iOS app** ([lenslink.cam](https://lenslink.cam/)) implementing [protocol v1](https://github.com/MyNamesEMurray/LensLink/blob/main/docs/PROTOCOL.md). Keep LensLink in the foreground with H.264 or HEVC and SDR enabled. Audio and screen broadcasts are rejected or discarded.
 4. **FFmpeg (`ffmpeg.exe`)** (not bundled). Install FFmpeg on `PATH` (for example with `winget install Gyan.FFmpeg.Essentials`) or place a trusted `ffmpeg.exe` in the same folder as `vaemcam.exe`.
+
+Open the dashboard before connecting. **Camera setup** checks for `ffmpeg.exe` and asks Apple Mobile Device Service how many USB devices are attached. Follow the prompts and choose **Check again** after making changes. Restart vaemCam if you changed `PATH`. The check does not start the camera or test codec support.
 
 ## Everyday use
 
@@ -90,11 +96,3 @@ Setting `VAEMCAM_TEST_ZOOM=1` additionally tests a temporary zoom step from `1.0
 | **Inno Setup** | [jrsoftware.org/isinfo.php](https://jrsoftware.org/isinfo.php) | Windows installer compiler used by CI release packaging | Inno Setup License |
 
 Full Rust workspace dependency licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). See also [SECURITY.md](SECURITY.md) and [docs/status.md](docs/status.md).
-
-## Optional Safari HTTPS diagnostics
-
-An earlier browser-based camera diagnostic lives in the separate Cargo package `vaemcam-diagnostics` (`diagnostics/` and `web/`). It is not required for LensLink and does not start with `vaemcam.exe`. See [docs/setup.md](docs/setup.md), [docs/safari-capabilities.md](docs/safari-capabilities.md), and [tests/browser.cjs](tests/browser.cjs). Its loopback TLS test requires OpenSSL 3:
-
-```powershell
-cargo test -p vaemcam-diagnostics --locked -- --include-ignored
-```

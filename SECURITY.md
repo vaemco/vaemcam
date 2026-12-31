@@ -14,16 +14,6 @@ This is a single-user local setup for Windows 11 x64. No cloud relay, LAN listen
   - **Caveat:** A predictable pipe name alone does not authenticate the producer. Another local process running before the receiver could create the pipe first and supply substituted frames. Do not rely on virtual camera imagery as proof of identity.
 - **Unsigned native binary and elevated install:** `vaemcam-source.dll`, `vaemcam-camera.exe`, and `vaemcam.exe` are unsigned in pre-alpha releases. Registering the COM class (`HKLM\SOFTWARE\Classes\CLSID\{92f4d485-1942-4f24-b1f3-627c6e69c421}`) copies the DLL into `Program Files\vaemCam` and requires administrator privileges. `native/vcam/register.ps1` rejects existing conflicting CLSID owners and reparse points. Camera registration itself is per-user (`MFVirtualCameraAccess_CurrentUser`).
 
-## Separate Safari HTTPS diagnostics (`vaemcam-diagnostics`)
-
-The diagnostics package is an isolated local feasibility tool and is not started by `vaemcam.exe`. Use a trusted private network only.
-
-- Any reachable same-subnet client can load the bundled static page. Capture requires that browser's own camera permission. There is no frame upload, remote start, recording, microphone capture, telemetry, or external signaling.
-- A ten-digit OS-random code grants one diagnostic session. Five failures lock redemption until restart. A 256-bit random session cookie is `Secure`, `HttpOnly`, `SameSite=Strict`, host-only, and bound to the peer IPv4 address for 15 minutes. Stopping the process invalidates it. The code appears in the private terminal; do not record that terminal.
-- No credentials are persisted by the host. Clear the browser's site data and camera permission to remove local access. Keep the TLS key private. Do not share raw diagnostic reports without removing IP addresses, device IDs, and labels.
-- This test design has no persistent device identity, Windows approval prompt, credential rotation UI, or media authorization. Do not use the probe cookie as production video authorization.
-- The four synchronous workers have bounded request headers and socket inactivity timeouts. Slow peers can still occupy workers or exhaust the attempt budget. No internet deployment is supported.
-
 ## Reporting
 
 Report security issues privately through [GitHub Security Advisories](https://github.com/vaemco/vaemcam/security/advisories). Include a minimal reproduction and affected version without keys, session credentials, or camera frames.

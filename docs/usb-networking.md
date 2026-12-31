@@ -52,7 +52,7 @@ Use the USB mode only when the connected iPhone exposes a distinct Windows netwo
 
 LAN is an explicitly selected fallback. Choose the active Ethernet interface or the intended local network interface, then test the peer route. USB and LAN selections are not interchangeable, and the diagnostic does not silently report one as the other.
 
-This diagnostic does not test TLS, browser camera permission, WebRTC negotiation, UDP reachability, secure WebSockets, or WebTransport. It also does not measure video latency. The receiver's browser RTT diagnostics are separate.
+This diagnostic does not test TLS, browser camera permission, WebRTC negotiation, UDP reachability, secure WebSockets, or WebTransport. It also does not measure video latency.
 
 ## Official references
 

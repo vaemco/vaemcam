@@ -16,7 +16,7 @@
 
 ## Rust workspace dependencies
 
-Windows x64 Cargo metadata for the locked workspace dependency graph (`vaemcam` and `vaemcam-diagnostics`, 348 packages), including build tools and transitive crates introduced by GPUI 0.3.0. Use `cargo metadata --locked --filter-platform x86_64-pc-windows-msvc` or `cargo tree --locked` for the active build. License expressions come from crate manifests. Before distributing binaries, collect the applicable upstream license texts and notices, including bundled native code.
+Windows x64 Cargo metadata for the locked workspace dependency graph (`vaemcam`, 335 external packages), including build tools and transitive crates introduced by GPUI 0.3.0. Use `cargo metadata --locked --filter-platform x86_64-pc-windows-msvc` or `cargo tree --locked` for the active build. License expressions come from crate manifests. Before distributing binaries, collect the applicable upstream license texts and notices, including bundled native code.
 
 | Package | Version | Declared license |
 | --- | --- | --- |
@@ -40,8 +40,6 @@ Windows x64 Cargo metadata for the locked workspace dependency graph (`vaemcam` 
 | [av1-grain](https://crates.io/crates/av1-grain/0.2.5) | 0.2.5 | BSD-2-Clause |
 | [avif-serialize](https://crates.io/crates/avif-serialize/0.8.9) | 0.8.9 | BSD-3-Clause |
 | [av-scenechange](https://crates.io/crates/av-scenechange/0.14.1) | 0.14.1 | MIT |
-| [aws-lc-rs](https://crates.io/crates/aws-lc-rs/1.20.0) | 1.20.0 | ISC AND (Apache-2.0 OR ISC) |
-| [aws-lc-sys](https://crates.io/crates/aws-lc-sys/0.48.0) | 0.48.0 | ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0) |
 | [backtrace](https://crates.io/crates/backtrace/0.3.77) | 0.3.77 | MIT OR Apache-2.0 |
 | [base64](https://crates.io/crates/base64/0.23.1) | 0.23.1 | MIT OR Apache-2.0 |
 | [bit_field](https://crates.io/crates/bit_field/0.10.4) | 0.10.4 | MIT OR Apache-2.0 |
@@ -56,7 +54,6 @@ Windows x64 Cargo metadata for the locked workspace dependency graph (`vaemcam` 
 | [bytes](https://crates.io/crates/bytes/1.12.2) | 1.12.2 | MIT |
 | [cc](https://crates.io/crates/cc/1.16.0) | 1.16.0 | MIT OR Apache-2.0 |
 | [cfg-if](https://crates.io/crates/cfg-if/1.0.5) | 1.0.5 | MIT OR Apache-2.0 |
-| [cmake](https://crates.io/crates/cmake/0.1.58) | 0.1.58 | MIT OR Apache-2.0 |
 | [color_quant](https://crates.io/crates/color_quant/1.1.0) | 1.1.0 | MIT |
 | [concurrent-queue](https://crates.io/crates/concurrent-queue/2.5.0) | 2.5.0 | Apache-2.0 OR MIT |
 | [convert_case](https://crates.io/crates/convert_case/0.10.0) | 0.10.0 | MIT |
@@ -102,7 +99,6 @@ Windows x64 Cargo metadata for the locked workspace dependency graph (`vaemcam` 
 | [futures-sink](https://crates.io/crates/futures-sink/0.3.34) | 0.3.34 | MIT OR Apache-2.0 |
 | [futures-task](https://crates.io/crates/futures-task/0.3.34) | 0.3.34 | MIT OR Apache-2.0 |
 | [futures-util](https://crates.io/crates/futures-util/0.3.34) | 0.3.34 | MIT OR Apache-2.0 |
-| [getrandom](https://crates.io/crates/getrandom/0.2.17) | 0.2.17 | MIT OR Apache-2.0 |
 | [getrandom](https://crates.io/crates/getrandom/0.3.4) | 0.3.4 | MIT OR Apache-2.0 |
 | [getrandom](https://crates.io/crates/getrandom/0.4.4) | 0.4.4 | MIT OR Apache-2.0 |
 | [gif](https://crates.io/crates/gif/0.14.2) | 0.14.2 | MIT OR Apache-2.0 |
@@ -126,7 +122,6 @@ Windows x64 Cargo metadata for the locked workspace dependency graph (`vaemcam` 
 | [heapless](https://crates.io/crates/heapless/0.9.4) | 0.9.4 | MIT OR Apache-2.0 |
 | [heck](https://crates.io/crates/heck/0.5.0) | 0.5.0 | MIT OR Apache-2.0 |
 | [http](https://crates.io/crates/http/1.6.0) | 1.6.0 | MIT OR Apache-2.0 |
-| [httparse](https://crates.io/crates/httparse/1.10.1) | 1.10.1 | MIT OR Apache-2.0 |
 | [http-body](https://crates.io/crates/http-body/1.1.0) | 1.1.0 | MIT |
 | [icu_collections](https://crates.io/crates/icu_collections/2.4.0) | 2.4.0 | Unicode-3.0 |
 | [icu_locale_core](https://crates.io/crates/icu_locale_core/2.4.0) | 2.4.0 | Unicode-3.0 |
@@ -227,14 +222,10 @@ Windows x64 Cargo metadata for the locked workspace dependency graph (`vaemcam` 
 | [regex-syntax](https://crates.io/crates/regex-syntax/0.8.12) | 0.8.12 | MIT OR Apache-2.0 |
 | [resvg](https://crates.io/crates/resvg/0.49.0) | 0.49.0 | Apache-2.0 OR MIT |
 | [rgb](https://crates.io/crates/rgb/0.8.53) | 0.8.53 | MIT |
-| [ring](https://crates.io/crates/ring/0.17.14) | 0.17.14 | Apache-2.0 AND ISC |
 | [roxmltree](https://crates.io/crates/roxmltree/0.21.3) | 0.21.3 | MIT OR Apache-2.0 |
 | [rustc_version](https://crates.io/crates/rustc_version/0.4.1) | 0.4.1 | MIT OR Apache-2.0 |
 | [rustc-demangle](https://crates.io/crates/rustc-demangle/0.1.28) | 0.1.28 | MIT/Apache-2.0 |
 | [rustc-hash](https://crates.io/crates/rustc-hash/2.1.5) | 2.1.5 | Apache-2.0 OR MIT |
-| [rustls](https://crates.io/crates/rustls/0.23.49) | 0.23.49 | Apache-2.0 OR ISC OR MIT |
-| [rustls-pki-types](https://crates.io/crates/rustls-pki-types/1.16.0) | 1.16.0 | MIT OR Apache-2.0 |
-| [rustls-webpki](https://crates.io/crates/rustls-webpki/0.103.17) | 0.103.17 | ISC |
 | [rustversion](https://crates.io/crates/rustversion/1.0.23) | 1.0.23 | MIT OR Apache-2.0 |
 | [ryu](https://crates.io/crates/ryu/1.0.23) | 1.0.23 | Apache-2.0 OR BSL-1.0 |
 | [schemars](https://crates.io/crates/schemars/1.2.3) | 1.2.3 | MIT |
@@ -268,7 +259,6 @@ Windows x64 Cargo metadata for the locked workspace dependency graph (`vaemcam` 
 | [strict-num](https://crates.io/crates/strict-num/0.1.1) | 0.1.1 | MIT |
 | [strum](https://crates.io/crates/strum/0.28.0) | 0.28.0 | MIT |
 | [strum_macros](https://crates.io/crates/strum_macros/0.28.0) | 0.28.0 | MIT |
-| [subtle](https://crates.io/crates/subtle/2.6.1) | 2.6.1 | BSD-3-Clause |
 | [svg_fmt](https://crates.io/crates/svg_fmt/0.4.5) | 0.4.5 | MIT/Apache-2.0 |
 | [svgtypes](https://crates.io/crates/svgtypes/0.16.2) | 0.16.2 | Apache-2.0 OR MIT |
 | [syn](https://crates.io/crates/syn/2.0.119) | 2.0.119 | MIT OR Apache-2.0 |
@@ -297,7 +287,6 @@ Windows x64 Cargo metadata for the locked workspace dependency graph (`vaemcam` 
 | [unicode-script](https://crates.io/crates/unicode-script/0.5.9) | 0.5.9 | MIT OR Apache-2.0 |
 | [unicode-segmentation](https://crates.io/crates/unicode-segmentation/1.14.0) | 1.14.0 | MIT OR Apache-2.0 |
 | [unicode-vo](https://crates.io/crates/unicode-vo/0.1.0) | 0.1.0 | MIT/Apache-2.0 |
-| [untrusted](https://crates.io/crates/untrusted/0.9.0) | 0.9.0 | ISC |
 | [url](https://crates.io/crates/url/2.5.9) | 2.5.9 | MIT OR Apache-2.0 |
 | [usvg](https://crates.io/crates/usvg/0.49.0) | 0.49.0 | Apache-2.0 OR MIT |
 | [utf_types](https://crates.io/crates/utf_types/1.0.0) | 1.0.0 | Apache-2.0 OR MIT |
@@ -358,8 +347,6 @@ Windows x64 Cargo metadata for the locked workspace dependency graph (`vaemcam` 
 | [zerocopy-derive](https://crates.io/crates/zerocopy-derive/0.8.66) | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT |
 | [zerofrom](https://crates.io/crates/zerofrom/0.1.8) | 0.1.8 | Unicode-3.0 |
 | [zerofrom-derive](https://crates.io/crates/zerofrom-derive/0.1.8) | 0.1.8 | Unicode-3.0 |
-| [zeroize](https://crates.io/crates/zeroize/1.9.2) | 1.9.2 | Apache-2.0 OR MIT |
-| [zeroize_derive](https://crates.io/crates/zeroize_derive/1.5.0) | 1.5.0 | Apache-2.0 OR MIT |
 | [zerotrie](https://crates.io/crates/zerotrie/0.2.5) | 0.2.5 | Unicode-3.0 |
 | [zerovec](https://crates.io/crates/zerovec/0.11.9) | 0.11.9 | Unicode-3.0 |
 | [zerovec-derive](https://crates.io/crates/zerovec-derive/0.11.7) | 0.11.7 | Unicode-3.0 |

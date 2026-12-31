@@ -33,7 +33,6 @@ pub fn connect() -> io::Result<TcpStream> {
 }
 
 /// Returns the number of attached USB devices reported by the local USBMux.
-#[cfg(test)]
 pub fn count() -> io::Result<usize> {
     let (_, devices) = list_devices()?;
     Ok(devices
