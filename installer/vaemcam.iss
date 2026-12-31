@@ -60,7 +60,7 @@ Filename: "{app}\vaemcam-camera.exe"; Parameters: "install"; Flags: runasorigina
 Filename: "{app}\vaemcam.exe"; Parameters: "--show"; Description: "Launch vaemCam"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallRun]
-Filename: "{app}\vaemcam-camera.exe"; Parameters: "remove"; Flags: runasoriginaluser runhidden waituntilterminated; RunOnceId: "RemoveVirtualCamera"
+Filename: "{app}\vaemcam-camera.exe"; Parameters: "remove"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveVirtualCamera"
 
 [Code]
 var
