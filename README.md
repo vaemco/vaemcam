@@ -4,9 +4,13 @@
 
 A lightweight Windows 11 x64 receiver for the [LensLink iOS camera app](https://lenslink.cam/). Select **vaemCam (Windows Virtual Camera)** in OBS, Discord, Microsoft Teams, Zoom, browsers, and other webcam apps. No OBS plugin, desktop browser bridge, SIM card, Personal Hotspot, or cloud relay is required: `vaemCam` connects over Apple's local USB service (`127.0.0.1:27015`).
 
-![vaemCam Studio Dashboard with color bars, lens controls, orientation and grading presets](docs/studio.png)
+![vaemCam Studio Dashboard with all five grading sliders and expandable camera and orientation controls](docs/studio.png)
 
-*Studio Dashboard with a synthetic test pattern and sample camera settings.*
+*The dashboard at its default 1140 × 720 size.*
+
+![Changing grading presets and dragging Saturation in the vaemCam preview](docs/grading.gif)
+
+*Live grading controls on a synthetic test feed.*
 
 ## Features
 
@@ -42,9 +46,15 @@ Open the dashboard before connecting. **Camera setup** checks for `ffmpeg.exe` a
 
 1. Connect your unlocked iPhone over USB, trust the PC, and open LensLink (start the camera or enable remote start). Close any other app claiming the USB camera stream.
 2. Launch **vaemCam** from the Start Menu (which passes `--show`) or run `vaemcam.exe`. Without `--show`, vaemCam starts quietly in the Windows taskbar tray when **Start in tray** is enabled.
-3. Right-click the tray icon to **Connect**, **Start camera**, **Stop camera**, **Open vaemCam**, or **Quit**. The tray badge shows green when live, amber when in standby/connecting/reconnecting, and a dimmed off icon when disconnected.
-4. Select **vaemCam (Windows Virtual Camera)** in OBS, Discord, Teams, Zoom, or a browser.
-5. Check the preview's **Viewer output** badge before enabling **Mirror**: apps like Teams and Discord horizontally mirror only your local self-preview, so turning on **Mirror** in vaemCam sends backwards text to viewers while making self-preview appear double-mirrored.
+3. Drag the dark header to move the dashboard. With **On close (X)** set to **Tray**, clicking **X** or pressing **Alt+F4** closes the dashboard and keeps the receiver running for webcam clients. Click the tray icon to reopen it. Choose **Quit** in the tray menu to exit, or set **On close (X)** to **Quit** to exit when closing the window.
+4. Open **Camera Controls** or **Orientation & Denoise** to adjust those settings. All five **Color & Light** sliders are visible when the dashboard opens.
+5. Right-click the tray icon to **Connect**, **Start camera**, **Stop camera**, **Open vaemCam**, or **Quit**. The tray badge shows green when live, amber when in standby/connecting/reconnecting, and a dimmed off icon when disconnected.
+6. Select **vaemCam (Windows Virtual Camera)** in OBS, Discord, Teams, Zoom, or a browser.
+7. Check the preview's **Viewer output** badge before enabling **Mirror**: apps like Teams and Discord horizontally mirror only your local self-preview, so turning on **Mirror** in vaemCam sends backwards text to viewers while making self-preview appear double-mirrored.
+
+## USB-to-virtual-camera latency
+
+End-to-end latency has yet to be measured. See the [latency measurement procedure](docs/status.md#latency-measurement) for a repeatable test through a Windows webcam client.
 
 ## Build and validate from source
 

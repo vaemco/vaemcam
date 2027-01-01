@@ -11,9 +11,9 @@ use std::time::Duration;
 
 use gpui::{
     App, Bounds, Context, ElementId, FontWeight, Image, ImageFormat, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, ObjectFit, Pixels, RenderImage, SharedString, Task,
-    TitlebarOptions, Window, WindowBounds, WindowHandle, WindowOptions, canvas, div, img,
-    prelude::*, px, relative, rgb, rgba, size,
+    MouseMoveEvent, MouseUpEvent, ObjectFit, Pixels, QuitMode, RenderImage, SharedString, Task,
+    TitlebarOptions, Window, WindowBounds, WindowControlArea, WindowHandle, WindowOptions, canvas,
+    div, img, prelude::*, px, relative, rgb, rgba, size,
 };
 use gpui_platform::application;
 use image::{Frame, RgbaImage};
@@ -310,6 +310,8 @@ struct StudioView {
     preview_image: Option<Arc<RenderImage>>,
     preview_seq: u64,
     quarter_turn_notice: bool,
+    camera_expanded: bool,
+    orientation_expanded: bool,
     preset_saved_notice: Option<String>,
     autostart_enabled: bool,
     autostart_error: Option<String>,
@@ -492,6 +494,33 @@ fn status_indicator(status: &Status) -> (u32, &'static str) {
     }
 }
 
+// Let Windows handle caption clicks, snapping and accessibility shortcuts.
+fn caption_button(
+    id: &'static str,
+    area: WindowControlArea,
+    glyph: &'static str,
+) -> impl IntoElement {
+    let close = area == WindowControlArea::Close;
+    div()
+        .id(id)
+        .window_control_area(area)
+        .w(px(38.))
+        .h(px(32.))
+        .rounded(px(7.))
+        .flex()
+        .items_center()
+        .justify_center()
+        .font_family("Segoe Fluent Icons")
+        .text_size(px(11.))
+        .text_color(rgb(TEXT_SECONDARY))
+        .hover(move |style| {
+            style
+                .bg(rgb(if close { 0xC42B36 } else { BG_CONTROL_HOVER }))
+                .text_color(rgb(TEXT_PRIMARY))
+        })
+        .child(glyph)
+}
+
 fn pill_button(
     id: impl Into<ElementId>,
     label: impl Into<SharedString>,
@@ -577,6 +606,30 @@ fn hairline_divider() -> impl IntoElement {
     div().w_full().h(px(1.)).bg(rgba(BORDER_DIVIDER))
 }
 
+fn section_toggle(
+    id: &'static str,
+    title: &'static str,
+    expanded: bool,
+) -> gpui::Stateful<gpui::Div> {
+    card_surface()
+        .id(id)
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_between()
+        .py(px(9.))
+        .text_xs()
+        .font_weight(FontWeight::SEMIBOLD)
+        .cursor_pointer()
+        .hover(|style| style.bg(rgb(BG_CONTROL_HOVER)))
+        .child(title)
+        .child(div().text_color(rgb(TEXT_SECONDARY)).child(if expanded {
+            "Collapse"
+        } else {
+            "Expand"
+        }))
+}
+
 fn card_surface() -> gpui::Div {
     div()
         .w_full()
@@ -659,6 +712,8 @@ impl StudioView {
             preview_image: None,
             preview_seq: 0,
             quarter_turn_notice: false,
+            camera_expanded: false,
+            orientation_expanded: false,
             preset_saved_notice: None,
             autostart_enabled,
             autostart_error: None,
@@ -1073,7 +1128,7 @@ impl StudioView {
         }
     }
 
-    fn render_header(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_header(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
         let (dot_color, status_word) = status_indicator(&self.snapshot);
         let preview_on = self.preview.is_enabled();
         let connected = self.snapshot.connected;
@@ -1099,8 +1154,9 @@ impl StudioView {
             .bg(rgb(BG_APP))
             .border_b_1()
             .border_color(rgba(BORDER_CARD))
-            .px(px(20.))
-            .py(px(12.))
+            .pl(px(16.))
+            .pr(px(10.))
+            .h(px(56.))
             .flex()
             .flex_row()
             .items_center()
@@ -1108,6 +1164,10 @@ impl StudioView {
             .gap(px(12.))
             .child(
                 div()
+                    .window_control_area(WindowControlArea::Drag)
+                    .flex_1()
+                    .h_full()
+                    .overflow_hidden()
                     .flex()
                     .flex_row()
                     .items_center()
@@ -1248,28 +1308,34 @@ impl StudioView {
                     )
                     .child(
                         div()
-                            .id("btn-quit-app")
-                            .px(px(10.))
-                            .py(px(5.))
-                            .rounded(px(7.))
-                            .border_1()
-                            .text_xs()
-                            .font_weight(FontWeight::MEDIUM)
-                            .whitespace_nowrap()
-                            .cursor_pointer()
-                            .bg(rgb(BG_CONTROL))
-                            .border_color(rgba(BORDER_CARD))
-                            .text_color(rgb(TEXT_SECONDARY))
-                            .hover(|s| {
-                                s.bg(rgba(DANGER_BG))
-                                    .border_color(rgba(DANGER_BORDER))
-                                    .text_color(rgb(DANGER_TEXT))
-                            })
-                            .child("Quit")
-                            .on_click(cx.listener(|view, _, _, cx| {
-                                let control = view.control.clone();
-                                request_quit(&control, cx);
-                            })),
+                            .ml(px(4.))
+                            .w(px(1.))
+                            .h(px(20.))
+                            .bg(rgba(BORDER_CONTROL)),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .gap(px(2.))
+                            .child(caption_button(
+                                "minimize",
+                                WindowControlArea::Min,
+                                "\u{e921}",
+                            ))
+                            .child(caption_button(
+                                "maximize",
+                                WindowControlArea::Max,
+                                if window.is_maximized() {
+                                    "\u{e923}"
+                                } else {
+                                    "\u{e922}"
+                                },
+                            ))
+                            .child(caption_button(
+                                "close",
+                                WindowControlArea::Close,
+                                "\u{e8bb}",
+                            )),
                     ),
             )
     }
@@ -1716,13 +1782,6 @@ impl StudioView {
                 .flex()
                 .flex_col()
                 .gap(px(10.))
-                .child(
-                    div()
-                        .text_xs()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(rgb(TEXT_PRIMARY))
-                        .child("Camera Controls"),
-                )
                 .child(
                     div()
                         .w_full()
@@ -2237,9 +2296,10 @@ impl StudioView {
         );
 
         card_surface()
+            .flex_none()
             .flex()
             .flex_col()
-            .gap(px(10.))
+            .gap(px(8.))
             .child(
                 div()
                     .w_full()
@@ -2764,7 +2824,7 @@ impl StudioView {
 }
 
 impl Render for StudioView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let active = self.is_controls_active();
 
         div()
@@ -2790,7 +2850,7 @@ impl Render for StudioView {
                     view.commit_drag(cx);
                 }),
             )
-            .child(self.render_header(cx))
+            .child(self.render_header(window, cx))
             .child(
                 div()
                     .flex_1()
@@ -2825,9 +2885,39 @@ impl Render for StudioView {
                             .flex()
                             .flex_col()
                             .gap(px(12.))
-                            .child(self.render_camera_card(active, cx))
-                            .child(self.render_orientation_denoise_card(cx))
-                            .child(self.render_color_card(cx)),
+                            .child(self.render_color_card(cx))
+                            .child(
+                                section_toggle(
+                                    "camera-section",
+                                    "Camera Controls",
+                                    self.camera_expanded,
+                                )
+                                .on_click(cx.listener(
+                                    |view, _, _, cx| {
+                                        view.camera_expanded = !view.camera_expanded;
+                                        cx.notify();
+                                    },
+                                )),
+                            )
+                            .when(self.camera_expanded, |el| {
+                                el.child(self.render_camera_card(active, cx))
+                            })
+                            .child(
+                                section_toggle(
+                                    "orientation-section",
+                                    "Orientation & Denoise",
+                                    self.orientation_expanded,
+                                )
+                                .on_click(cx.listener(
+                                    |view, _, _, cx| {
+                                        view.orientation_expanded = !view.orientation_expanded;
+                                        cx.notify();
+                                    },
+                                )),
+                            )
+                            .when(self.orientation_expanded, |el| {
+                                el.child(self.render_orientation_denoise_card(cx))
+                            }),
                     ),
             )
     }
@@ -2898,6 +2988,7 @@ fn open_or_activate_window(control: &Rc<RefCell<AppControl>>, cx: &mut App) {
         window_min_size: Some(size(px(880.), px(580.))),
         titlebar: Some(TitlebarOptions {
             title: Some("vaemCam | LensLink USB".into()),
+            appears_transparent: true,
             ..Default::default()
         }),
         ..Default::default()
@@ -2962,6 +3053,8 @@ pub fn run(runtime: AppRuntime) -> io::Result<()> {
     let open_on_start = !initial_config.start_in_tray || force_show || tray.is_none();
 
     application().run(move |cx: &mut App| {
+        // The tray owns the session even when the last dashboard closes.
+        cx.set_quit_mode(QuitMode::Explicit);
         let control = Rc::new(RefCell::new(AppControl {
             commands,
             status,

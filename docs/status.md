@@ -33,6 +33,16 @@ On a Windows 11 x64 test PC with an NVIDIA NVDEC-capable GPU and a USB-connected
 - Minimizing the dashboard window to the tray drops the GPUI window and D3D11 swapchain, cutting memory usage while keeping streaming active.
 - `vaemcam-camera.exe test` read 60 NV12 frames at ~60 fps with live non-black luma, and `selftest.exe` verified 60 fps waitable-timer pacing (`15` frames in `~250 ms`).
 
+## Latency measurement
+
+To measure the visible delay through the virtual camera:
+
+1. Aim the USB-connected iPhone at a millisecond timer displayed on the PC. Keep LensLink in the foreground and record the selected codec, resolution, and frame rate.
+2. Open **vaemCam (Windows Virtual Camera)** in OBS or another webcam client and place its preview next to the original timer. Capture both on the same display.
+3. At 30 or more distinct moments, subtract the timer reading inside the webcam preview from the original timer reading. Report the median and 95th percentile in milliseconds, along with the decoder backend, webcam client, display refresh rate, and sample count.
+
+This measures capture-to-display latency through the webcam client. It includes the source display, iPhone capture, USB transport, decoding, Windows Frame Server, and client rendering. Measure USB receipt to Frame Server delivery separately with instrumentation if a breakdown of the pipeline is needed.
+
 ## Next validation
 
 1. End-to-end visual side-by-side comparison across OBS, Discord, Microsoft Teams, Zoom, Edge, Firefox, and Windows Camera.

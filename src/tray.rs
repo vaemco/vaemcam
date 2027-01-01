@@ -368,11 +368,16 @@ fn run_tray_thread(
 
     let nid = state.build_notify_data(hwnd, initial_kind, &initial_tip);
     // SAFETY: `nid` has valid cbSize, hWnd, uID, hIcon, and NUL-terminated szTip.
-    unsafe {
-        let _ = Shell_NotifyIconW(NIM_ADD, &nid);
+    if unsafe { Shell_NotifyIconW(NIM_ADD, &nid) } == 0 {
+        // Never start hidden if the user has no tray icon to reopen the app.
+        let _ = ready_tx.send(Err(io::Error::other("Could not register the tray icon.")));
+        // SAFETY: This thread owns the new window. WM_DESTROY posts WM_QUIT.
+        unsafe {
+            let _ = DestroyWindow(hwnd);
+        }
+    } else {
+        let _ = ready_tx.send(Ok(shared_hwnd));
     }
-
-    let _ = ready_tx.send(Ok(shared_hwnd));
 
     let mut msg = MSG::default();
     loop {
